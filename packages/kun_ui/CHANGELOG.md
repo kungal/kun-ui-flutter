@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.37.0
+
+- **`KunModal`: the phone sheet reaches the edges of the screen.** Below
+  `md` it stood 4 points from every edge and above the system bar, so the
+  page showed through under it. It now fills the width and runs to the
+  bottom: only its top corners are rounded, and what the system bar covers
+  is the sheet's own padding, which its content no longer sees as
+  `MediaQuery.padding`. Pulled up, it stretches instead of leaving the
+  edge. `showKunAlert` and `KunModalPage` follow. A modal with
+  `withContainer: false` keeps its old inset.
+- **`KunNavItem`, `stacked`: a pill behind the icon marks the current
+  item.** The whole item used to be filled, a block that reached the edge of
+  a phone's screen. The label takes the colour and has the full width of the
+  item: the button's padding cut it short at a larger text size. Inline
+  items are unchanged.
+- kun-ui draws both the same way from its next release on.
+- Asked by the kungal app.
+
 ## 0.36.0
 
 - **`KunModalPage`**, a `Page` whose route is a `KunModal`, for Navigator 2
