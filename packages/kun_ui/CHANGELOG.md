@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.38.0
+
+- **`KunInput.autofillHints`**, passed straight to its `EditableText`, so a
+  password manager can fill a sign-in form. Flutter-only: on the web the
+  native `autocomplete` attribute falls through to the `<input>`.
+- **`KunInput`: a password, an email address and a URL are not corrected**
+  by the keyboard, and a password is not offered to its suggestions. Once
+  revealed, a password was plain text to the keyboard, which could learn it.
+- Asked by the kungal app, which signs in with a form of its own.
+
 ## 0.37.0
 
 - **`KunModal`: the phone sheet reaches the edges of the screen.** Below

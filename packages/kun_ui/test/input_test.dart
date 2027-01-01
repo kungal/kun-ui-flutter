@@ -737,6 +737,32 @@ void main() {
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     handle.dispose();
   });
+
+  testWidgets('a password is never corrected or learnt, revealed or not',
+      (tester) async {
+    EditableText field() => tester.widget(find.byType(EditableText));
+    await tester.pumpWidget(
+      wrap(
+        const KunInput(
+          type: KunInputType.password,
+          revealPassword: true,
+          autofillHints: [AutofillHints.password],
+        ),
+      ),
+    );
+    expect(field().obscureText, isTrue);
+    expect(field().autofillHints, [AutofillHints.password]);
+
+    await tester.tap(find.byIcon(KunIcons.eye));
+    await tester.pump();
+    expect(field().obscureText, isFalse);
+    expect(field().autocorrect, isFalse);
+    expect(field().enableSuggestions, isFalse);
+
+    await tester.pumpWidget(wrap(const KunInput()));
+    expect(field().autocorrect, isTrue);
+    expect(field().enableSuggestions, isTrue);
+  });
 }
 
 class _ComposeHost extends StatefulWidget {

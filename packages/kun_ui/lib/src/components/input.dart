@@ -101,6 +101,7 @@ class KunInput extends StatefulWidget {
     this.textInputAction,
     this.onSubmitted,
     this.contentInsertionConfiguration,
+    this.autofillHints,
     this.semanticLabel,
     this.expanded,
   }) : assert(
@@ -202,6 +203,11 @@ class KunInput extends StatefulWidget {
   /// changes nothing.
   final ContentInsertionConfiguration? contentInsertionConfiguration;
 
+  /// What a password manager may fill in here, as [AutofillHints] names it
+  /// (the web's native `autocomplete` attribute, which falls through there).
+  /// Put the fields of one form in an [AutofillGroup].
+  final Iterable<String>? autofillHints;
+
   /// The text field's accessible name, the web's `aria-label` on the
   /// `<input>`. It replaces the placeholder as the name, as `aria-label`
   /// does. Null keeps today's reading: the placeholder while it shows.
@@ -247,6 +253,12 @@ class _KunInputState extends State<KunInput>
 
   bool get _invalid => (widget.error?.isNotEmpty ?? false) || widget.isInvalid;
   bool get _isPassword => widget.type == KunInputType.password;
+
+  /// What is typed stands as it is: a keyboard must not correct it.
+  bool get _isVerbatim => switch (widget.type) {
+        KunInputType.password || KunInputType.email || KunInputType.url => true,
+        _ => false,
+      };
   bool get _showClear {
     if (!widget.isClearable || widget.disabled) {
       return false;
@@ -495,6 +507,11 @@ class _KunInputState extends State<KunInput>
       keyboardType: widget.type.keyboardType,
       textInputAction: widget.textInputAction,
       obscureText: _isPassword && !_revealed,
+      // A revealed password is plain text to the keyboard, which would offer
+      // to correct it and learn it.
+      autocorrect: !_isVerbatim,
+      enableSuggestions: !_isPassword,
+      autofillHints: widget.autofillHints,
       readOnly: widget.disabled,
       autofocus: widget.autofocus,
       maxLines: 1,
