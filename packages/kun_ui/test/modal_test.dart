@@ -628,22 +628,32 @@ void main() {
       size: const Size(400, 800),
       child: const SizedBox(width: 100, height: 20),
     );
-    expect(tester.getSize(panel).width, 392);
-    expect(tester.getRect(panel).bottom, 796);
+    expect(tester.getSize(panel).width, 400);
+    expect(tester.getRect(panel).bottom, 800);
+    expect(
+      (tester.widget<DecoratedBox>(panel).decoration as BoxDecoration)
+          .borderRadius,
+      const BorderRadius.vertical(top: Radius.circular(KunRadius.md)),
+    );
 
     await _pumpOpen(
       tester,
       size: const Size(400, 800),
       modalSize: KunModalSize.full,
     );
-    expect(tester.getSize(panel).width, 392);
+    expect(tester.getSize(panel).width, 400);
 
     tester.view.viewPadding = const FakeViewPadding(bottom: 34);
     tester.view.padding = const FakeViewPadding(bottom: 34);
     addTearDown(tester.view.resetViewPadding);
     addTearDown(tester.view.resetPadding);
-    await _pumpOpen(tester, size: const Size(400, 800));
-    expect(tester.getRect(panel).bottom, 766);
+    await _pumpOpen(
+      tester,
+      size: const Size(400, 800),
+      child: const SizedBox(width: 100, height: 20, key: ValueKey('body')),
+    );
+    expect(tester.getRect(panel).bottom, 800);
+    expect(tester.getRect(find.byKey(const ValueKey('body'))).bottom, 758);
     tester.view.resetViewPadding();
     tester.view.resetPadding();
 
@@ -666,7 +676,7 @@ void main() {
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
     addTearDown(tester.view.resetViewInsets);
     await _pumpOpen(tester, size: const Size(400, 800));
-    expect(tester.getRect(panel).bottom, 496);
+    expect(tester.getRect(panel).bottom, 500);
   });
 
   testWidgets('inside and outside scrolling, Tab moves into view',
@@ -1216,8 +1226,8 @@ void main() {
 
     tester.view.physicalSize = const Size(400, 800);
     await tester.pump();
-    expect(tester.getSize(panel).width, 392);
-    expect(tester.getRect(panel).bottom, closeTo(796, 1));
+    expect(tester.getSize(panel).width, 400);
+    expect(tester.getRect(panel).bottom, 800);
 
     tester.view.physicalSize = const Size(1024, 768);
     await tester.pump();

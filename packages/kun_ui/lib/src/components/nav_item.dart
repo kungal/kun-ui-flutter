@@ -4,13 +4,19 @@ import 'package:kun_ui_tokens/kun_ui_tokens.dart';
 import '../config/config.dart';
 import '../foundation/design.dart';
 import '../foundation/link_menu.dart';
+import '../foundation/motion.dart';
+import '../foundation/variant_style.dart';
+import '../theme/theme.dart';
 import 'button.dart';
+import 'pressable.dart';
 
 /// One destination of an app shell's navigation, implementing the web
 /// `KunNavItem` contract.
 ///
-/// A full-width [KunButton]: [KunUIVariant.flat] in [color] when [current],
-/// [KunUIVariant.light] and [KunUIColor.neutral] otherwise. KunUI does not
+/// Inline, a full-width [KunButton]: [KunUIVariant.flat] in [color] when
+/// [current], [KunUIVariant.light] and [KunUIColor.neutral] otherwise.
+/// [stacked], the current item is marked by a pill in [color] behind its
+/// icon alone, its label in [color]; the others are muted. KunUI does not
 /// read the route; the app decides which item is [current]. The containers
 /// — a rail, a sidebar, a bottom bar — are the app's.
 class KunNavItem extends StatelessWidget {
@@ -79,18 +85,73 @@ class KunNavItem extends StatelessWidget {
     return _NavItemIcon(size: size, child: icon);
   }
 
-  Widget _stackedBody() {
+  Widget _stacked(BuildContext context) {
+    final KunThemeData theme = KunTheme.of(context);
+    final KunColorScheme scheme = theme.colors;
+    final KunVariantStyle marked = KunVariantStyle.resolve(
+      scheme: scheme,
+      brightness: theme.brightness,
+      variant: KunUIVariant.flat,
+      color: color,
+    );
     final Widget? leading = _themedIcon(KunSpacing.unit * 5);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      spacing: KunSpacing.unit,
-      children: [
-        if (leading != null) leading,
-        DefaultTextStyle.merge(
-          style: KunText.xs,
-          child: Text(label),
-        ),
-      ],
+    return KunPressable(
+      onTap: () => _handlePressed(context),
+      disabled: disabled,
+      rounded: KunUIRounded.lg,
+      builder: (BuildContext context, KunPressableState state) {
+        final Color tint = current
+            ? marked.foreground
+            : state.hovered || state.pressed
+                ? scheme.foreground
+                : scheme.foregroundMuted;
+        final Color pill = current
+            ? marked.background
+            : scheme.neutral.solid.withValues(
+                alpha: state.hovered || state.pressed ? 0.2 : 0,
+              );
+        return Opacity(
+          opacity: disabled ? 0.5 : 1,
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: KunSpacing.unit * 0.5,
+              children: [
+                if (leading != null)
+                  AnimatedContainer(
+                    duration: kunMotion(context, KunDurations.base),
+                    curve: KunEasing.standard,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: KunSpacing.unit * 4.5,
+                      vertical: KunSpacing.unit * 1.25,
+                    ),
+                    decoration: BoxDecoration(
+                      color: pill,
+                      borderRadius: BorderRadius.circular(KunRadius.full),
+                    ),
+                    child: DefaultTextStyle.merge(
+                      style: TextStyle(color: tint),
+                      child: leading,
+                    ),
+                  ),
+                DefaultTextStyle.merge(
+                  style: KunText.xs.copyWith(
+                    color: tint,
+                    fontWeight: current
+                        ? KunFontWeights.semibold
+                        : KunFontWeights.normal,
+                  ),
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  child: Text(label),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -113,14 +174,16 @@ class KunNavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String? href = this.href;
-    final Widget item = KunButton(
-      fullWidth: true,
-      variant: current ? KunUIVariant.flat : KunUIVariant.light,
-      color: current ? color : KunUIColor.neutral,
-      disabled: disabled,
-      onPressed: () => _handlePressed(context),
-      child: stacked ? _stackedBody() : _inlineBody(),
-    );
+    final Widget item = stacked
+        ? _stacked(context)
+        : KunButton(
+            fullWidth: true,
+            variant: current ? KunUIVariant.flat : KunUIVariant.light,
+            color: current ? color : KunUIColor.neutral,
+            disabled: disabled,
+            onPressed: () => _handlePressed(context),
+            child: _inlineBody(),
+          );
     Widget body = item;
     if (href != null && href.isNotEmpty) {
       final Uri? url = kunLinkUri(href);

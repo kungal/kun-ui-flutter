@@ -1,5 +1,6 @@
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kun_ui/kun_ui.dart';
@@ -123,7 +124,7 @@ void main() {
     expect(icon.size, const Size.square(20));
     expect(icon.bottom, lessThanOrEqualTo(label.top));
     expect(icon.center.dx, closeTo(label.center.dx, 1));
-    expect(label.top - icon.bottom, closeTo(KunSpacing.unit, 1));
+    expect(label.top - icon.bottom, closeTo(KunSpacing.unit * 1.75, 1));
     final TextStyle style = tester
         .widget<DefaultTextStyle>(
           find
@@ -135,6 +136,80 @@ void main() {
         )
         .style;
     expect(style.fontSize, KunText.xs.fontSize);
+  });
+
+  testWidgets('stacked marks the current item by a pill behind its icon alone',
+      (tester) async {
+    Color? pillOf(String label) {
+      final Finder pill = find.descendant(
+        of: find.widgetWithText(KunNavItem, label),
+        matching: find.byType(AnimatedContainer),
+      );
+      expect(tester.getRect(pill).height, lessThan(32));
+      expect(
+        tester.getRect(pill).bottom,
+        lessThanOrEqualTo(tester.getRect(find.text(label)).top),
+      );
+      return (tester.widget<AnimatedContainer>(pill).decoration!
+              as BoxDecoration)
+          .color;
+    }
+
+    await tester.pumpWidget(
+      wrap(
+        const SizedBox(
+          width: 200,
+          child: Row(
+            children: [
+              Expanded(
+                child: KunNavItem(
+                  label: 'Search',
+                  icon: Icon(KunIcons.search),
+                  stacked: true,
+                  current: true,
+                ),
+              ),
+              Expanded(
+                child: KunNavItem(
+                  label: 'Uploads',
+                  icon: Icon(KunIcons.upload),
+                  stacked: true,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(pillOf('Search')!.a, closeTo(0.2, 0.001));
+    expect(pillOf('Uploads')!.a, 0);
+  });
+
+  testWidgets('a stacked label has the whole width of the item',
+      (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        const SizedBox(
+          width: 60,
+          child: KunNavItem(
+            label: 'Home',
+            icon: Icon(KunIcons.search),
+            stacked: true,
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester
+          .renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.text('Home'),
+              matching: find.byType(RichText),
+            ),
+          )
+          .didExceedMaxLines,
+      isFalse,
+    );
   });
 
   testWidgets('inline puts a 16px icon left of the label at the left padding',

@@ -369,14 +369,18 @@ class _KunModalPageState extends State<_KunModalPage>
       right: media.viewPadding.right,
       bottom: media.viewInsets.bottom,
     );
-    final EdgeInsets placement = sheet
-        ? EdgeInsets.only(
-            top: KunSpacing.unit * 1,
-            left: KunSpacing.unit * 1,
-            right: KunSpacing.unit * 1,
-            bottom: math.max(KunSpacing.unit * 1, media.viewPadding.bottom),
-          )
-        : const EdgeInsets.all(KunSpacing.unit * 3);
+    final EdgeInsets placement = switch (sheet) {
+      true when modal.withContainer => const EdgeInsets.only(
+          top: KunSpacing.unit * 1,
+        ),
+      true => EdgeInsets.only(
+          top: KunSpacing.unit * 1,
+          left: KunSpacing.unit * 1,
+          right: KunSpacing.unit * 1,
+          bottom: math.max(KunSpacing.unit * 1, media.viewPadding.bottom),
+        ),
+      false => const EdgeInsets.all(KunSpacing.unit * 3),
+    };
     final Alignment alignment;
     if (sheet) {
       alignment = Alignment.bottomCenter;
@@ -471,7 +475,11 @@ class _KunModalPageState extends State<_KunModalPage>
     final double contentBoxWidth = routeWidth -
         media.viewPadding.left -
         media.viewPadding.right -
-        (sheet ? KunSpacing.unit * 2 : KunSpacing.unit * 6);
+        switch (sheet) {
+          true when modal.withContainer => 0,
+          true => KunSpacing.unit * 2,
+          false => KunSpacing.unit * 6,
+        };
     final double layerContentHeight =
         media.size.height - media.viewPadding.top - media.viewInsets.bottom;
     final double maxWidth;
@@ -540,7 +548,13 @@ class _KunModalPageState extends State<_KunModalPage>
     }
     final KunThemeData theme = KunTheme.of(context);
     final KunColorScheme scheme = theme.colors;
-    final double radius = (modal.rounded ?? theme.rounded).radius;
+    final Radius corner =
+        Radius.circular((modal.rounded ?? theme.rounded).radius);
+    final BorderRadius radius =
+        sheet ? BorderRadius.vertical(top: corner) : BorderRadius.all(corner);
+    // The sheet reaches the bottom edge, so what the system bar covers is
+    // the sheet's own padding. Zero while the keyboard covers that bar.
+    final double covered = sheet ? MediaQuery.paddingOf(context).bottom : 0;
     final bool showHandle = sheet &&
         _isTouchFirstPlatform() &&
         modal.isSwipeDismissable &&
@@ -588,7 +602,15 @@ class _KunModalPageState extends State<_KunModalPage>
     }
     if (modal.child != null) {
       column.add(
-        KunModalScope._(size: modal.size, isSheet: sheet, child: modal.child!),
+        MediaQuery.removePadding(
+          context: context,
+          removeBottom: sheet,
+          child: KunModalScope._(
+            size: modal.size,
+            isSheet: sheet,
+            child: modal.child!,
+          ),
+        ),
       );
     }
     final EdgeInsets closeOutset = kunTapTargetOutset(
@@ -598,7 +620,12 @@ class _KunModalPageState extends State<_KunModalPage>
     final Widget stack = Stack(
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.all(KunSpacing.unit * 6),
+          padding: EdgeInsets.fromLTRB(
+            KunSpacing.unit * 6,
+            KunSpacing.unit * 6,
+            KunSpacing.unit * 6,
+            math.max(KunSpacing.unit * 6, covered + KunSpacing.unit * 2),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -673,11 +700,22 @@ class _KunModalPageState extends State<_KunModalPage>
             key: _panelKey,
             decoration: BoxDecoration(
               color: scheme.content1,
-              borderRadius: BorderRadius.circular(radius),
-              boxShadow: KunShadows.lg,
+              borderRadius: radius,
+              boxShadow: <BoxShadow>[
+                ...KunShadows.lg,
+                // Pulled up, a sheet stretches instead of leaving the edge.
+                if (sheet)
+                  BoxShadow(
+                    color: scheme.content1,
+                    offset: const Offset(
+                      0,
+                      KunSwipeDismissPhysics.rubberBandLimit,
+                    ),
+                  ),
+              ],
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(radius),
+              borderRadius: radius,
               child: sized,
             ),
           ),
